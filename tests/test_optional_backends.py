@@ -14,7 +14,7 @@ def test_cython_unavailable_is_actionable_or_matches_numpy() -> None:
         from mldt.numpy import reflectance
 
         np.testing.assert_allclose(cython.reflectance(*args), reflectance(*args))
-        assert cython._core.backend_info()["implementation"] == "native-cython-lapack-banded"
+        assert cython._core.backend_info()["implementation"] == "native-cython-banded"
 
 
 def test_adjoint_matches_independent_central_difference() -> None:

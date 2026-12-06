@@ -21,12 +21,25 @@ limiting cases fixed by the maintained implementations.
 | Backend | Method | Devices | Gradient support |
 | --- | --- | --- | --- |
 | NumPy/SciPy | `mldt.numpy.reflectance` | CPU | Forward only; no built-in gradient API |
-| Native Cython/LAPACK | `mldt.cython.reflectance` | CPU | Forward only; use `mldt.cython.reflectance_jacobian` for explicit Jacobians |
+| Native Cython (OpenMP) | `mldt.cython.reflectance` | CPU | Forward only; use `mldt.cython.reflectance_jacobian` for explicit Jacobians |
 | PyTorch | `mldt.torch.reflectance` | CPU or CUDA | PyTorch autograd for `mua`, `musp`, and `thicknesses` |
 | PyTorch + Cython | `mldt.torch.reflectance_cython` | CPU | First-order PyTorch autograd for `mua`, `musp`, and `thicknesses` |
 
 `mldt.cython.reflectance_jacobian` returns the reflectance together with
-Jacobians `d_mua`, `d_musp`, and `d_thickness`. The Cython-backed PyTorch
+Jacobians `d_mua`, `d_musp`, and `d_thickness`. They are computed analytically
+in one fused native pass: the band LU factors of each wavelength's system are
+reused for the adjoint solve, and derivatives are propagated through the system
+assembly, including the resonance and thin- or thick-layer limits. The cost is
+a small multiple of a forward solve.
+
+The native backend distributes wavelengths across OpenMP threads when built
+with OpenMP support (GCC on Linux, MSVC on Windows; macOS builds are serial).
+The thread count scales with problem size and is capped at half the available
+CPUs. Override it per call with `num_threads=`, or globally with
+`MLDT_NUM_THREADS` (or `OMP_NUM_THREADS`). Results are bitwise identical for
+any thread count. `MLDT_DISABLE_OPENMP=1` forces a serial build.
+
+The Cython-backed PyTorch
 method uses these Jacobians in its backward pass and is once-differentiable,
 so it does not support higher-order gradients. Refractive indices are scalar
 configuration values and are not differentiated by either gradient-capable
