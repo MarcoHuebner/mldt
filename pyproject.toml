@@ -61,6 +61,9 @@ include = ["mldt*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Repository root on sys.path so tests can import the scripts.evaluations
+# package however pytest is launched (uv run pytest or python -m pytest).
+pythonpath = ["."]
 addopts = "-ra --cov=mldt --cov-branch --cov-report=html"
 
 [tool.coverage.run]
