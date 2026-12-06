@@ -134,10 +134,11 @@ def test_singular_system_reports_wavelength() -> None:
     """Report LU breakdown rather than returning non-finite values."""
     from mldt._native import core
 
-    # A boundary constant of -D*a makes the one-layer surface equation singular.
-    mua = np.array([[0.1], [0.2]])
+    # The one-layer pivot is D*lam + A. Zero absorption (lam = 0) with A = 0
+    # makes it exactly zero under any rounding; cancelling A = -D*lam instead
+    # is not, because compilers may fuse D*lam + A into an FMA (Apple Clang
+    # does by default on arm64), which leaves a ~1e-17 residual pivot.
+    mua = np.array([[0.1], [0.0]])
     musp = np.array([[1.0], [1.0]])
-    mutr = mua[1, 0] + musp[1, 0]
-    singular = -(1.0 / (3.0 * mutr)) * np.sqrt(3.0 * mua[1, 0] * mutr)
     with pytest.raises(np.linalg.LinAlgError, match="wavelength index 1"):
-        core.reflectance(mua, musp, np.empty(0), singular, 1)
+        core.reflectance(mua, musp, np.empty(0), 0.0, 1)
